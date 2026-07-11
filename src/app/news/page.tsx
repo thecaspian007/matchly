@@ -8,9 +8,10 @@ interface NewsItem {
     title: string;
     pubDate: string;
     link: string;
-    thumbnail: string;
+    thumbnail: string | null;
     description: string;
     author: string;
+    source: string;
 }
 
 export default function NewsPage() {
@@ -18,8 +19,10 @@ export default function NewsPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const sport = searchParams.get('sport') || 'soccer';
+    const sportDisplay = sport.charAt(0).toUpperCase() + sport.slice(1).replace('-', ' ');
     const [news, setNews] = useState<NewsItem[]>([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -27,24 +30,38 @@ export default function NewsPage() {
             return;
         }
         if (user) {
+            setLoading(true);
+            setError('');
             fetch(`/api/news?sport=${sport}`)
                 .then(r => r.json())
                 .then(data => {
-                    if (data.news) setNews(data.news);
+                    if (data.error) {
+                        setError(data.error);
+                    } else if (data.news) {
+                        setNews(data.news);
+                    }
                     setLoading(false);
                 })
-                .catch(() => setLoading(false));
+                .catch(() => {
+                    setError('Failed to load news');
+                    setLoading(false);
+                });
         }
     }, [user, authLoading, router, sport]);
 
     const formatRelativeTime = (dateStr: string) => {
-        const publishedDate = new Date(dateStr.replace(' ', 'T'));
+        const publishedDate = new Date(dateStr);
         const now = new Date();
         const diffMs = now.getTime() - publishedDate.getTime();
+        const diffMins = Math.floor(diffMs / (1000 * 60));
         const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+        const diffDays = Math.floor(diffHours / 24);
 
-        if (diffHours < 24) return 'Today';
-        return `${Math.floor(diffHours / 24)}d ago`;
+        if (diffMins < 60) return `${diffMins}m ago`;
+        if (diffHours < 24) return `${diffHours}h ago`;
+        if (diffDays === 1) return 'Yesterday';
+        if (diffDays < 7) return `${diffDays}d ago`;
+        return publishedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     };
 
     if (authLoading || loading) {
@@ -56,66 +73,145 @@ export default function NewsPage() {
     }
 
     return (
-        <div className="page-container" style={{ maxWidth: '1200px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
-                <div style={{ display: 'flex', background: '#2D3035', padding: '0.25rem', borderRadius: '4px', fontSize: '0.8125rem', fontWeight: 600 }}>
-                    <button style={{ background: 'transparent', padding: '0.4rem 0.75rem', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '1rem' }}>🔍</span> POPULAR
-                    </button>
-                    <button style={{ background: 'transparent', padding: '0.4rem 0.75rem', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
-                        RECENT
-                    </button>
+        <div className="page-container" style={{ maxWidth: '900px' }}>
+            {/* Header */}
+            <div className="page-header">
+                <h1>📰 {sportDisplay} News</h1>
+                <p>Latest headlines and stories from around the world</p>
+            </div>
+
+            {error && <div className="alert alert-error">{error}</div>}
+
+            {news.length === 0 && !error ? (
+                <div className="empty-state">
+                    <div className="empty-state-icon">📰</div>
+                    <div className="empty-state-text">No news found</div>
+                    <div className="empty-state-sub">
+                        Try selecting a different sport from the home page
+                    </div>
                 </div>
-            </div>
+            ) : (
+                <div className="news-feed">
+                    {news.map((item, index) => {
+                        const readTime = Math.floor(Math.abs(Math.sin(index + 2) * 10)) + 3;
 
-            <div className="news-grid">
-                {news.map((item, index) => {
-                    // Random deterministic numbers for interactions to mimic screenshot
-                    const upvotes = Math.floor(Math.abs(Math.sin(index + 1) * 300)) + 10;
-                    const comments = Math.floor(Math.abs(Math.cos(index + 1) * 50)) + 1;
-                    const readTime = Math.floor(Math.abs(Math.sin(index + 2) * 10)) + 3;
+                        return (
+                            <article
+                                key={index}
+                                className="news-feed-item"
+                                onClick={() => window.open(item.link, '_blank')}
+                                style={{
+                                    display: 'flex',
+                                    gap: '1.25rem',
+                                    padding: '1.25rem 0',
+                                    borderBottom: '1px solid rgba(255,255,255,0.06)',
+                                    cursor: 'pointer',
+                                    transition: 'background 0.2s',
+                                }}
+                                onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.03)')}
+                                onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                            >
+                                {/* Text Content */}
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                    {/* Source badge */}
+                                    <div style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '0.5rem',
+                                        marginBottom: '0.5rem',
+                                    }}>
+                                        <span style={{
+                                            background: 'rgba(250, 204, 21, 0.15)',
+                                            color: '#FACC15',
+                                            padding: '0.15rem 0.5rem',
+                                            borderRadius: '4px',
+                                            fontSize: '0.7rem',
+                                            fontWeight: 700,
+                                            textTransform: 'uppercase',
+                                            letterSpacing: '0.5px',
+                                        }}>
+                                            {item.source}
+                                        </span>
+                                        <span style={{
+                                            color: 'var(--text-muted)',
+                                            fontSize: '0.75rem',
+                                        }}>
+                                            {formatRelativeTime(item.pubDate)}
+                                        </span>
+                                    </div>
 
-                    return (
-                        <div
-                            key={index}
-                            className="news-item-card"
-                            onClick={() => window.open(item.link, '_blank')}
-                        >
-                            <div className="news-card-content">
-                                <div className="news-card-header">
-                                    <div className="news-author-avatar">BBC</div>
-                                    <span className="news-author-name">{item.author}</span>
+                                    {/* Title */}
+                                    <h3 style={{
+                                        fontSize: '1.05rem',
+                                        fontWeight: 600,
+                                        color: '#E8E9EB',
+                                        lineHeight: 1.4,
+                                        margin: '0 0 0.4rem 0',
+                                        overflow: 'hidden',
+                                        display: '-webkit-box',
+                                        WebkitLineClamp: 2,
+                                        WebkitBoxOrient: 'vertical',
+                                    }}>
+                                        {item.title}
+                                    </h3>
+
+                                    {/* Description */}
+                                    {item.description && (
+                                        <p style={{
+                                            fontSize: '0.85rem',
+                                            color: 'var(--text-secondary)',
+                                            lineHeight: 1.5,
+                                            margin: '0 0 0.5rem 0',
+                                            overflow: 'hidden',
+                                            display: '-webkit-box',
+                                            WebkitLineClamp: 2,
+                                            WebkitBoxOrient: 'vertical',
+                                        }}>
+                                            {item.description}
+                                        </p>
+                                    )}
+
+                                    {/* Meta */}
+                                    <div style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '1rem',
+                                        fontSize: '0.75rem',
+                                        color: 'var(--text-muted)',
+                                    }}>
+                                        <span>✍️ {item.author}</span>
+                                        <span>📖 {readTime} min read</span>
+                                    </div>
                                 </div>
-                                <h3 className="news-card-title">{item.title}</h3>
-                                <div className="news-card-meta">
-                                    {formatRelativeTime(item.pubDate)} • {readTime} min read
-                                </div>
-                            </div>
 
-                            {item.thumbnail && (
-                                <div className="news-card-image-wrapper">
-                                    <img src={item.thumbnail} alt={item.title} loading="lazy" />
-                                </div>
-                            )}
-
-                            <div className="news-card-footer">
-                                <button className="news-footer-btn">
-                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                                        <path d="M12 4l-8 8h6v8h4v-8h6z" />
-                                    </svg>
-                                    UPVOTE <span style={{ marginLeft: '4px', fontWeight: '400' }}>{upvotes}</span>
-                                </button>
-                                <button className="news-footer-btn">
-                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                                        <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
-                                    </svg>
-                                    COMMENTS <span style={{ marginLeft: '4px', fontWeight: '400' }}>{comments}</span>
-                                </button>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
+                                {/* Thumbnail */}
+                                {item.thumbnail && (
+                                    <div style={{
+                                        width: '160px',
+                                        minWidth: '160px',
+                                        height: '110px',
+                                        borderRadius: '8px',
+                                        overflow: 'hidden',
+                                        flexShrink: 0,
+                                    }}>
+                                        <img
+                                            src={item.thumbnail}
+                                            alt=""
+                                            loading="lazy"
+                                            style={{
+                                                width: '100%',
+                                                height: '100%',
+                                                objectFit: 'cover',
+                                            }}
+                                            onError={e => (e.currentTarget.style.display = 'none')}
+                                        />
+                                    </div>
+                                )}
+                            </article>
+                        );
+                    })}
+                </div>
+            )}
         </div>
     );
 }

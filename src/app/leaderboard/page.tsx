@@ -9,6 +9,7 @@ interface LeaderboardEntry {
     user_id: string;
     name: string;
     email: string;
+    avatar_url: string | null;
     total_points: number;
     matches_scored: number;
     exact_matches: number;
@@ -137,14 +138,45 @@ export default function LeaderboardPage() {
                                             )}
                                         </td>
                                         <td>
-                                            <span style={{ fontWeight: isCurrentUser ? 700 : 400 }}>
-                                                {entry.name}
-                                                {isCurrentUser && (
-                                                    <span style={{ color: 'var(--gold)', fontSize: '0.75rem', marginLeft: '0.5rem' }}>
-                                                        (You)
-                                                    </span>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                                {entry.avatar_url ? (
+                                                    <img
+                                                        src={entry.avatar_url}
+                                                        alt={entry.name}
+                                                        style={{
+                                                            width: '32px',
+                                                            height: '32px',
+                                                            borderRadius: '50%',
+                                                            objectFit: 'cover',
+                                                            border: '2px solid rgba(255,255,255,0.1)',
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <div style={{
+                                                        width: '32px',
+                                                        height: '32px',
+                                                        borderRadius: '50%',
+                                                        background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        fontSize: '0.8rem',
+                                                        fontWeight: 700,
+                                                        color: '#fff',
+                                                        flexShrink: 0,
+                                                    }}>
+                                                        {entry.name.charAt(0).toUpperCase()}
+                                                    </div>
                                                 )}
-                                            </span>
+                                                <span style={{ fontWeight: isCurrentUser ? 700 : 400 }}>
+                                                    {entry.name}
+                                                    {isCurrentUser && (
+                                                        <span style={{ color: 'var(--gold)', fontSize: '0.75rem', marginLeft: '0.5rem' }}>
+                                                            (You)
+                                                        </span>
+                                                    )}
+                                                </span>
+                                            </div>
                                         </td>
                                         <td>
                                             <span className="points-value">{entry.total_points}</span>

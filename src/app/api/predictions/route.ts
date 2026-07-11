@@ -109,23 +109,35 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Save prediction
-        const { data: prediction, error } = await supabase
+        // Save prediction — try with sport_category, fall back without if column missing
+        const basePayload = {
+            user_id: user.userId,
+            match_id: String(matchId),
+            predicted_home_score: predictedHomeScore,
+            predicted_away_score: predictedAwayScore,
+            home_team_name: finalHomeName,
+            away_team_name: finalAwayName,
+            match_date: finalMatchDate,
+            competition_id: competitionId || 'wc2026',
+            competition_name: competitionName || 'FIFA World Cup 2026™',
+        };
+
+        let result = await supabase
             .from('predictions')
-            .insert({
-                user_id: user.userId,
-                match_id: String(matchId),
-                predicted_home_score: predictedHomeScore,
-                predicted_away_score: predictedAwayScore,
-                home_team_name: finalHomeName,
-                away_team_name: finalAwayName,
-                match_date: finalMatchDate,
-                competition_id: competitionId || 'wc2026',
-                competition_name: competitionName || 'FIFA World Cup 2026™',
-                sport_category: sportCategory || 'soccer',
-            })
+            .insert({ ...basePayload, sport_category: sportCategory || 'soccer' })
             .select()
             .single();
+
+        // If sport_category column doesn't exist yet, retry without it
+        if (result.error && result.error.code === 'PGRST204') {
+            result = await supabase
+                .from('predictions')
+                .insert(basePayload)
+                .select()
+                .single();
+        }
+
+        const { data: prediction, error } = result;
 
         if (error) {
             console.error('Error saving prediction:', error);

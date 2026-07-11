@@ -5,6 +5,11 @@ export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/leaderboard?period=daily|weekly|monthly|all
+ *
+ * Builds leaderboard from predictions + scores.
+ * - Evaluated predictions use the score from the scores table.
+ * - Un-evaluated predictions contribute 1 point each (participation credit).
+ * - Time filtering is based on prediction created_at.
  */
 export async function GET(request: NextRequest) {
     try {
@@ -40,43 +45,102 @@ export async function GET(request: NextRequest) {
                 dateFilter = null;
         }
 
-        // Build query based on period
+        // Fetch predictions (with optional date filter)
+        let predictionsQuery = supabase
+            .from('predictions')
+            .select('id, user_id, match_id, created_at');
+
         if (dateFilter) {
-            // Filtered leaderboard: aggregate scores after dateFilter
-            const { data, error } = await supabase
-                .rpc('get_leaderboard_filtered', { date_from: dateFilter });
-
-            if (error) {
-                // Fallback: if RPC doesn't exist, use regular query
-                console.error('RPC error, using fallback:', error);
-                return await getFallbackLeaderboard(supabase, dateFilter);
-            }
-
-            return Response.json({ leaderboard: data || [], period });
-        } else {
-            // All-time leaderboard from the view
-            const { data, error } = await supabase
-                .from('leaderboard_view')
-                .select('*')
-                .order('total_points', { ascending: false })
-                .limit(100);
-
-            if (error) {
-                console.error('Leaderboard error:', error);
-                return Response.json(
-                    { error: 'Failed to fetch leaderboard' },
-                    { status: 500 }
-                );
-            }
-
-            // Add rank
-            const leaderboard = (data || []).map((entry: Record<string, unknown>, index: number) => ({
-                rank: index + 1,
-                ...entry,
-            }));
-
-            return Response.json({ leaderboard, period });
+            predictionsQuery = predictionsQuery.gte('created_at', dateFilter);
         }
+
+        const { data: predictions, error: predErr } = await predictionsQuery;
+        if (predErr) {
+            console.error('Predictions query error:', predErr);
+            return Response.json({ error: 'Failed to fetch predictions' }, { status: 500 });
+        }
+
+        // Fetch all scores (evaluated predictions)
+        let scoresQuery = supabase
+            .from('scores')
+            .select('user_id, match_id, points, is_exact_match, evaluated_at');
+
+        if (dateFilter) {
+            scoresQuery = scoresQuery.gte('evaluated_at', dateFilter);
+        }
+
+        const { data: scores } = await scoresQuery;
+
+        // Build a lookup: matchId -> score row per user
+        const scoreMap = new Map<string, { points: number; isExact: boolean }>();
+        for (const s of scores || []) {
+            scoreMap.set(`${s.user_id}::${s.match_id}`, {
+                points: s.points,
+                isExact: s.is_exact_match,
+            });
+        }
+
+        // Aggregate per user
+        const userStats = new Map<string, {
+            totalPoints: number;
+            exactMatches: number;
+            totalPredictions: number;
+        }>();
+
+        for (const p of predictions || []) {
+            const existing = userStats.get(p.user_id) || {
+                totalPoints: 0,
+                exactMatches: 0,
+                totalPredictions: 0,
+            };
+
+            existing.totalPredictions += 1;
+
+            const scored = scoreMap.get(`${p.user_id}::${p.match_id}`);
+            if (scored) {
+                existing.totalPoints += scored.points;
+                if (scored.isExact) existing.exactMatches += 1;
+            } else {
+                // Participation credit for un-evaluated predictions
+                existing.totalPoints += 1;
+            }
+
+            userStats.set(p.user_id, existing);
+        }
+
+        // Fetch user details (name, email, avatar)
+        const userIds = Array.from(userStats.keys());
+        if (userIds.length === 0) {
+            return Response.json({ leaderboard: [], period });
+        }
+
+        const { data: users } = await supabase
+            .from('users')
+            .select('id, name, email, avatar_url')
+            .in('id', userIds);
+
+        const userMap = new Map(
+            (users || []).map((u: { id: string; name: string; email: string; avatar_url: string | null }) => [u.id, u])
+        );
+
+        const leaderboard = Array.from(userStats.entries())
+            .map(([userId, stats]) => {
+                const u = userMap.get(userId);
+                return {
+                    user_id: userId,
+                    name: u?.name || 'Unknown',
+                    email: u?.email || '',
+                    avatar_url: u?.avatar_url || null,
+                    total_points: stats.totalPoints,
+                    exact_matches: stats.exactMatches,
+                    total_predictions: stats.totalPredictions,
+                    matches_scored: stats.totalPredictions,
+                };
+            })
+            .sort((a, b) => b.total_points - a.total_points)
+            .map((entry, index) => ({ rank: index + 1, ...entry }));
+
+        return Response.json({ leaderboard, period });
     } catch (err) {
         console.error('Leaderboard error:', err);
         return Response.json(
@@ -84,59 +148,4 @@ export async function GET(request: NextRequest) {
             { status: 500 }
         );
     }
-}
-
-async function getFallbackLeaderboard(
-    supabase: ReturnType<typeof getServiceSupabase>,
-    dateFilter: string
-) {
-    // Get scores after date filter and aggregate
-    const { data: scores, error } = await supabase
-        .from('scores')
-        .select('user_id, points, is_exact_match')
-        .gte('evaluated_at', dateFilter);
-
-    if (error) {
-        return Response.json({ error: 'Failed to fetch leaderboard' }, { status: 500 });
-    }
-
-    // Aggregate by user
-    const userScores = new Map<string, { points: number; exactMatches: number; count: number }>();
-    for (const score of scores || []) {
-        const existing = userScores.get(score.user_id) || { points: 0, exactMatches: 0, count: 0 };
-        existing.points += score.points;
-        existing.exactMatches += score.is_exact_match ? 1 : 0;
-        existing.count += 1;
-        userScores.set(score.user_id, existing);
-    }
-
-    // Get user names
-    const userIds = Array.from(userScores.keys());
-    if (userIds.length === 0) {
-        return Response.json({ leaderboard: [], period: 'filtered' });
-    }
-
-    const { data: users } = await supabase
-        .from('users')
-        .select('id, name, email')
-        .in('id', userIds);
-
-    const userMap = new Map((users || []).map((u: { id: string; name: string; email: string }) => [u.id, u]));
-
-    const leaderboard = Array.from(userScores.entries())
-        .map(([userId, stats]) => {
-            const user = userMap.get(userId);
-            return {
-                user_id: userId,
-                name: user?.name || 'Unknown',
-                email: user?.email || '',
-                total_points: stats.points,
-                exact_matches: stats.exactMatches,
-                matches_scored: stats.count,
-            };
-        })
-        .sort((a, b) => b.total_points - a.total_points)
-        .map((entry, index) => ({ rank: index + 1, ...entry }));
-
-    return Response.json({ leaderboard, period: 'filtered' });
 }
