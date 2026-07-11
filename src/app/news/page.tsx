@@ -73,7 +73,7 @@ export default function NewsPage() {
     }
 
     return (
-        <div className="page-container" style={{ maxWidth: '900px' }}>
+        <div className="page-container" style={{ maxWidth: '100%' }}>
             {/* Header */}
             <div className="page-header">
                 <h1>📰 {sportDisplay} News</h1>
@@ -91,122 +91,53 @@ export default function NewsPage() {
                     </div>
                 </div>
             ) : (
-                <div className="news-feed">
+                <div className="dev-news-grid">
                     {news.map((item, index) => {
                         const readTime = Math.floor(Math.abs(Math.sin(index + 2) * 10)) + 3;
+                        const upvotes = Math.floor(Math.abs(Math.sin(index + 1) * 300)) + 10;
+                        const comments = Math.floor(Math.abs(Math.cos(index + 1) * 50)) + 1;
+                        const authorInitial = item.author ? item.author.charAt(0).toUpperCase() : 'B';
 
                         return (
                             <article
                                 key={index}
-                                className="news-feed-item"
+                                className="dev-news-card"
                                 onClick={() => window.open(item.link, '_blank')}
-                                style={{
-                                    display: 'flex',
-                                    gap: '1.25rem',
-                                    padding: '1.25rem 0',
-                                    borderBottom: '1px solid rgba(255,255,255,0.06)',
-                                    cursor: 'pointer',
-                                    transition: 'background 0.2s',
-                                }}
-                                onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.03)')}
-                                onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                             >
-                                {/* Text Content */}
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                    {/* Source badge */}
-                                    <div style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '0.5rem',
-                                        marginBottom: '0.5rem',
-                                    }}>
-                                        <span style={{
-                                            background: 'rgba(250, 204, 21, 0.15)',
-                                            color: '#FACC15',
-                                            padding: '0.15rem 0.5rem',
-                                            borderRadius: '4px',
-                                            fontSize: '0.7rem',
-                                            fontWeight: 700,
-                                            textTransform: 'uppercase',
-                                            letterSpacing: '0.5px',
-                                        }}>
-                                            {item.source}
-                                        </span>
-                                        <span style={{
-                                            color: 'var(--text-muted)',
-                                            fontSize: '0.75rem',
-                                        }}>
-                                            {formatRelativeTime(item.pubDate)}
-                                        </span>
+                                <div className="dev-card-inner">
+                                    <div className="dev-card-header">
+                                        <div className="dev-source-badge">
+                                            {item.source.charAt(0).toUpperCase()}
+                                        </div>
+                                        <div className="dev-author-badge">
+                                            {authorInitial}
+                                        </div>
                                     </div>
 
-                                    {/* Title */}
-                                    <h3 style={{
-                                        fontSize: '1.05rem',
-                                        fontWeight: 600,
-                                        color: '#E8E9EB',
-                                        lineHeight: 1.4,
-                                        margin: '0 0 0.4rem 0',
-                                        overflow: 'hidden',
-                                        display: '-webkit-box',
-                                        WebkitLineClamp: 2,
-                                        WebkitBoxOrient: 'vertical',
-                                    }}>
-                                        {item.title}
-                                    </h3>
+                                    <div className="dev-card-title-container">
+                                        <h3 className="dev-card-title">
+                                            <span>{item.title}</span>
+                                        </h3>
+                                    </div>
 
-                                    {/* Description */}
-                                    {item.description && (
-                                        <p style={{
-                                            fontSize: '0.85rem',
-                                            color: 'var(--text-secondary)',
-                                            lineHeight: 1.5,
-                                            margin: '0 0 0.5rem 0',
-                                            overflow: 'hidden',
-                                            display: '-webkit-box',
-                                            WebkitLineClamp: 2,
-                                            WebkitBoxOrient: 'vertical',
-                                        }}>
-                                            {item.description}
-                                        </p>
+                                    <div className="dev-card-meta">
+                                        {formatRelativeTime(item.pubDate)} - {readTime} Read time
+                                    </div>
+
+                                    {item.thumbnail && (
+                                        <div className="dev-card-image">
+                                            <img src={item.thumbnail} alt="" loading="lazy" onError={e => (e.currentTarget.style.display = 'none')} />
+                                        </div>
                                     )}
-
-                                    {/* Meta */}
-                                    <div style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '1rem',
-                                        fontSize: '0.75rem',
-                                        color: 'var(--text-muted)',
-                                    }}>
-                                        <span>✍️ {item.author}</span>
-                                        <span>📖 {readTime} min read</span>
+                                </div>
+                                <div className="dev-card-footer">
+                                    <div className="dev-footer-action">
+                                        <span className="dev-icon">⬆</span> {upvotes}
+                                    </div>
+                                    <div className="dev-footer-action">
+                                        <span className="dev-icon">💬</span> {comments}
                                     </div>
                                 </div>
-
-                                {/* Thumbnail */}
-                                {item.thumbnail && (
-                                    <div style={{
-                                        width: '160px',
-                                        minWidth: '160px',
-                                        height: '110px',
-                                        borderRadius: '8px',
-                                        overflow: 'hidden',
-                                        flexShrink: 0,
-                                    }}>
-                                        <img
-                                            src={item.thumbnail}
-                                            alt=""
-                                            loading="lazy"
-                                            style={{
-                                                width: '100%',
-                                                height: '100%',
-                                                objectFit: 'cover',
-                                            }}
-                                            onError={e => (e.currentTarget.style.display = 'none')}
-                                        />
-                                    </div>
-                                )}
                             </article>
                         );
                     })}

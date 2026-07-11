@@ -8,16 +8,16 @@ export const dynamic = 'force-dynamic';
  */
 function getSportSearchQuery(sport: string): string {
     const queryMap: Record<string, string> = {
-        'soccer': 'football OR soccer OR premier league OR la liga OR champions league',
-        'cricket': 'cricket OR IPL OR test match OR T20 OR ICC',
-        'basketball': 'basketball OR NBA OR EuroLeague OR FIBA',
-        'field-hockey': 'field hockey OR hockey world cup OR FIH',
-        'tennis': 'tennis OR ATP OR WTA OR grand slam OR Wimbledon',
-        'volleyball': 'volleyball OR FIVB OR nations league volleyball',
-        'table-tennis': 'table tennis OR ping pong OR WTT OR ITTF',
-        'baseball': 'baseball OR MLB OR world series OR home run',
-        'golf': 'golf OR PGA OR masters tournament OR the open championship',
-        'rugby': 'rugby OR six nations OR rugby world cup OR rugby union',
+        'soccer': '"soccer" OR "premier league" OR "champions league"',
+        'cricket': '"cricket" OR "indian premier league"',
+        'basketball': '"basketball" OR "NBA"',
+        'field-hockey': '"field hockey" OR "hockey world cup"',
+        'tennis': '"tennis" OR "wimbledon" OR "atp tour"',
+        'volleyball': '"volleyball"',
+        'table-tennis': '"table tennis" OR "ping pong"',
+        'baseball': '"baseball" OR "MLB"',
+        'golf': '"golf" OR "pga tour"',
+        'rugby': '"rugby" OR "six nations"',
     };
     return queryMap[sport] || sport;
 }

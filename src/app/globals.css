@@ -1572,3 +1572,131 @@ select {
     text-align: center;
     white-space: nowrap;
 }
+
+/* ===== Dev.to Inspired News Card Grid ===== */
+.dev-news-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1.25rem;
+    margin-top: 1rem;
+}
+
+.dev-news-card {
+    background: #1e2126;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dev-news-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.dev-card-inner {
+    padding: 1.25rem 1.25rem 1rem 1.25rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.dev-card-header {
+    display: flex;
+    margin-bottom: 0.75rem;
+}
+
+.dev-source-badge,
+.dev-author-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    color: white;
+    font-size: 0.65rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #1e2126;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.dev-source-badge {
+    background: #ff4757;
+    z-index: 2;
+}
+
+.dev-author-badge {
+    background: #3b82f6;
+    margin-left: -8px;
+    z-index: 1;
+}
+
+.dev-card-title-container {
+    margin-bottom: 1rem;
+}
+
+.dev-card-title {
+    font-family: 'Inter', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.dev-card-title span {
+    background: rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    padding: 2px 0;
+    box-shadow: 4px 0 0 rgba(255, 255, 255, 0.12), -4px 0 0 rgba(255, 255, 255, 0.12);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+
+.dev-card-meta {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    margin-bottom: 1.25rem;
+    font-family: 'Inter', monospace;
+    font-weight: 500;
+}
+
+.dev-card-image {
+    width: 100%;
+    height: 150px;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: auto;
+}
+
+.dev-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dev-card-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.8rem 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.dev-footer-action {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #94a3b8;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.dev-icon {
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
