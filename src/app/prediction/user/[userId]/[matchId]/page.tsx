@@ -28,7 +28,7 @@ interface Match {
 }
 
 export default function PredictPage() {
-    const { user, token, isLoading: authLoading } = useAuth();
+    const { user, token, isLoading: authLoading, refreshUser } = useAuth();
     const router = useRouter();
     const params = useParams();
     const matchId = params.matchId as string;
@@ -92,6 +92,10 @@ export default function PredictPage() {
             if (!res.ok) throw new Error(data.error);
 
             setSuccess('Prediction submitted successfully! 🎉');
+
+            // Instantly refresh the parent context profile to fetch the new streak
+            await refreshUser();
+
             setTimeout(() => router.push('/fixtures'), 2000);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to submit prediction');

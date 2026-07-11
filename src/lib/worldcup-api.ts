@@ -122,9 +122,8 @@ export async function getAllMatches(): Promise<WCMatch[]> {
 
 export async function getMatchById(matchId: string): Promise<WCMatch | null> {
     try {
-        const data = await fetchAPI<Record<string, unknown>>(`/get/game/${matchId}`);
-        if (data.game) return data.game as WCMatch;
-        return data as unknown as WCMatch;
+        const games = await getAllMatches();
+        return games.find((g) => String(g.id) === String(matchId)) || null;
     } catch {
         return null;
     }

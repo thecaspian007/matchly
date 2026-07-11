@@ -7,6 +7,8 @@ interface User {
     name: string;
     email: string;
     age: number;
+    avatar_url?: string | null;
+    current_streak?: number;
 }
 
 interface AuthContextType {
@@ -15,6 +17,7 @@ interface AuthContextType {
     login: (email: string, password: string) => Promise<void>;
     register: (name: string, email: string, age: number, password: string) => Promise<void>;
     logout: () => void;
+    refreshUser: () => Promise<void>;
     isLoading: boolean;
 }
 
@@ -35,6 +38,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         setIsLoading(false);
     }, []);
+
+    const refreshUser = useCallback(async () => {
+        const currentToken = localStorage.getItem('wc_token');
+        if (!currentToken) return;
+        try {
+            const res = await fetch('/api/user/profile', {
+                headers: { Authorization: `Bearer ${currentToken}` }
+            });
+            if (res.ok) {
+                const { user: dbUser } = await res.json();
+                setUser(prev => {
+                    const next = { ...prev, ...dbUser };
+                    localStorage.setItem('wc_user', JSON.stringify(next));
+                    return next as User;
+                });
+            }
+        } catch (e) {
+            console.error('Failed to refresh user', e);
+        }
+    }, []);
+
+    // Sync on initial load
+    useEffect(() => {
+        if (!isLoading && token) {
+            refreshUser();
+        }
+    }, [isLoading, token, refreshUser]);
 
     const saveSession = useCallback((userData: User, authToken: string) => {
         setUser(userData);
@@ -77,7 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     return (
-        <AuthContext.Provider value={{ user, token, login, register, logout, isLoading }}>
+        <AuthContext.Provider value={{ user, token, login, register, logout, refreshUser, isLoading }}>
             {children}
         </AuthContext.Provider>
     );

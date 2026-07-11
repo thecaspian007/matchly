@@ -126,6 +126,47 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        // Evaluate and update streak
+        const { data: userData } = await supabase
+            .from('users')
+            .select('current_streak, last_prediction_date')
+            .eq('id', user.userId)
+            .single();
+
+        if (userData) {
+            const today = new Date();
+            today.setUTCHours(0, 0, 0, 0);
+
+            const prevDate = userData.last_prediction_date ? new Date(userData.last_prediction_date) : null;
+            if (prevDate) prevDate.setUTCHours(0, 0, 0, 0);
+
+            let newStreak = userData.current_streak || 0;
+            let currentDayPredicted = false;
+
+            if (!prevDate) {
+                newStreak = 1;
+            } else {
+                const diffTime = today.getTime() - prevDate.getTime();
+                const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+                if (diffDays === 1) {
+                    newStreak += 1;
+                } else if (diffDays > 1) {
+                    newStreak = 1; // Reset streak if missed a day
+                } else if (diffDays === 0) {
+                    currentDayPredicted = true; // Still active for today
+                }
+            }
+
+            // Only update date if it's the first prediction of the day
+            if (!currentDayPredicted) {
+                await supabase.from('users').update({
+                    current_streak: newStreak,
+                    last_prediction_date: new Date().toISOString()
+                }).eq('id', user.userId);
+            }
+        }
+
         return Response.json({
             prediction,
             message: 'Prediction submitted successfully!',
