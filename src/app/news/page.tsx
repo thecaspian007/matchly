@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 interface NewsItem {
     title: string;
@@ -16,6 +16,8 @@ interface NewsItem {
 export default function NewsPage() {
     const { user, isLoading: authLoading } = useAuth();
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const sport = searchParams.get('sport') || 'soccer';
     const [news, setNews] = useState<NewsItem[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -25,7 +27,7 @@ export default function NewsPage() {
             return;
         }
         if (user) {
-            fetch('/api/news')
+            fetch(`/api/news?sport=${sport}`)
                 .then(r => r.json())
                 .then(data => {
                     if (data.news) setNews(data.news);
@@ -33,7 +35,7 @@ export default function NewsPage() {
                 })
                 .catch(() => setLoading(false));
         }
-    }, [user, authLoading, router]);
+    }, [user, authLoading, router, sport]);
 
     const formatRelativeTime = (dateStr: string) => {
         const publishedDate = new Date(dateStr.replace(' ', 'T'));

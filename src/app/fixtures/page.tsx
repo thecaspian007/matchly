@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 
 interface Team {
@@ -78,7 +78,10 @@ function formatToLocalTime(dateUtcStr: string): string {
 
 export default function FixturesPage() {
     const { user, token, isLoading: authLoading } = useAuth();
+    const searchParams = useSearchParams();
     const router = useRouter();
+    const sport = searchParams.get('sport') || 'soccer';
+    const sportDisplay = sport.charAt(0).toUpperCase() + sport.slice(1).replace('-', ' ');
     const [matches, setMatches] = useState<Match[]>([]);
     const [predictions, setPredictions] = useState<Prediction[]>([]);
     const [loading, setLoading] = useState(true);
@@ -89,7 +92,7 @@ export default function FixturesPage() {
         try {
             setLoading(true);
             const [matchesRes, predictionsRes] = await Promise.all([
-                fetch('/api/matches'),
+                fetch(`/api/matches?sport=${sport}`),
                 token
                     ? fetch('/api/predictions', {
                         headers: { Authorization: `Bearer ${token}` },
@@ -112,7 +115,7 @@ export default function FixturesPage() {
         } finally {
             setLoading(false);
         }
-    }, [token]);
+    }, [token, sport]);
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -181,7 +184,7 @@ export default function FixturesPage() {
     return (
         <div className="page-container">
             <div className="page-header">
-                <h1>⚽ Match Fixtures</h1>
+                <h1 style={{ textTransform: 'capitalize' }}>⚽ {sportDisplay} Fixtures</h1>
                 <p>Select a match to predict the score. You can predict once per match before it starts.</p>
             </div>
 

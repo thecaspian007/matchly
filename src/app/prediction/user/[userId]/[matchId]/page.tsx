@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 
@@ -29,9 +29,11 @@ interface Match {
 
 export default function PredictPage() {
     const { user, token, isLoading: authLoading, refreshUser } = useAuth();
+    const searchParams = useSearchParams();
     const router = useRouter();
     const params = useParams();
     const matchId = params.matchId as string;
+    const sport = searchParams.get('sport') || 'soccer';
 
     const [match, setMatch] = useState<Match | null>(null);
     const [homeScore, setHomeScore] = useState(0);
@@ -43,7 +45,7 @@ export default function PredictPage() {
 
     const fetchMatch = useCallback(async () => {
         try {
-            const res = await fetch('/api/matches');
+            const res = await fetch(`/api/matches?sport=${sport}`);
             const data = await res.json();
             if (!res.ok) throw new Error(data.error);
 
@@ -57,7 +59,7 @@ export default function PredictPage() {
         } finally {
             setLoading(false);
         }
-    }, [matchId]);
+    }, [matchId, sport]);
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -85,6 +87,7 @@ export default function PredictPage() {
                     predictedAwayScore: awayScore,
                     competitionId: match.competition.id,
                     competitionName: match.competition.name,
+                    sportCategory: sport,
                 }),
             });
 
@@ -96,7 +99,7 @@ export default function PredictPage() {
             // Instantly refresh the parent context profile to fetch the new streak
             await refreshUser();
 
-            setTimeout(() => router.push('/fixtures'), 2000);
+            setTimeout(() => router.push(`/fixtures?sport=${sport}`), 2000);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to submit prediction');
         } finally {

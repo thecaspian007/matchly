@@ -2,13 +2,15 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 
 export default function Navbar() {
     const { user, logout, token } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const activeSport = searchParams.get('sport') || 'soccer';
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -46,36 +48,45 @@ export default function Navbar() {
 
     if (!user) return null;
 
-    const links = [
-        { href: '/fixtures', label: '⚽ Fixtures' },
-        { href: '/leaderboard', label: '🏆 Leaderboard' },
-        { href: '/news', label: '📰 News' },
-    ];
+    // URL constraints
+    const isHome = pathname === '/';
 
+    // Order: Streak, (Fixtures, News), Facts, Leaderboard, Avatar
     return (
         <nav className="navbar">
-            <Link href="/fixtures" className="navbar-logo">
-                <span>⚽</span> WC Predictor
+            <Link href="/" className="navbar-logo" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <img src="/assets/icons/matchly.png" alt="" style={{ height: '32px', width: 'auto', objectFit: 'contain' }} />
+                <span>Matchly</span>
             </Link>
 
-            <div className="navbar-links">
-                {links.map((link) => (
-                    <Link
-                        key={link.href}
-                        href={link.href}
-                        className={pathname === link.href ? 'active' : ''}
-                    >
-                        {link.label}
-                    </Link>
-                ))}
-            </div>
-
-            <div className="navbar-user" ref={dropdownRef}>
+            <div className="navbar-right" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginLeft: 'auto' }} ref={dropdownRef}>
                 {/* Streak Counter */}
                 <div className={`streak-indicator ${user.current_streak ? 'active' : ''}`} title="Prediction Streak">
                     <span className="streak-icon">🔥</span>
                     <span>{user.current_streak || 0}</span>
                 </div>
+
+                {/* Conditional Links */}
+                {!isHome && (
+                    <>
+                        <Link href={`/fixtures?sport=${activeSport}`} className={`nav-item ${pathname.includes('/fixtures') ? 'active' : ''}`}>
+                            ⚽ Fixtures
+                        </Link>
+                        <Link href={`/news?sport=${activeSport}`} className={`nav-item ${pathname.includes('/news') ? 'active' : ''}`}>
+                            📰 News
+                        </Link>
+                    </>
+                )}
+
+                {/* Facts (Placeholder for now) */}
+                <span className="nav-item" style={{ cursor: 'pointer', opacity: 0.9 }} onClick={() => alert('Facts coming soon!')}>
+                    ⚡ Facts
+                </span>
+
+                {/* Leaderboard */}
+                <Link href="/leaderboard" className={`nav-item ${pathname === '/leaderboard' ? 'active' : ''}`}>
+                    🏆 Leaderboard
+                </Link>
 
                 {/* Profile Trigger */}
                 <button
@@ -112,6 +123,6 @@ export default function Navbar() {
                     </button>
                 </div>
             </div>
-        </nav>
+        </nav >
     );
 }

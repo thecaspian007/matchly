@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 
     try {
         const body = await request.json();
-        const { matchId, predictedHomeScore, predictedAwayScore, competitionId, competitionName } = body;
+        const { matchId, predictedHomeScore, predictedAwayScore, competitionId, competitionName, sportCategory } = body;
 
         // Validate input
         if (matchId === undefined || predictedHomeScore === undefined || predictedAwayScore === undefined) {
@@ -65,18 +65,31 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Fetch match from WorldCup API
-        const match = await getMatchById(String(matchId));
-        if (!match) {
-            return Response.json({ error: 'Match not found' }, { status: 404 });
-        }
+        const isMock = String(matchId).startsWith('mock-');
+        let match: any = null;
+        let finalHomeName = 'TBD';
+        let finalAwayName = 'TBD';
+        let finalMatchDate = new Date().toISOString();
 
-        // Check if match is already finished
-        if (match.finished === 'TRUE') {
-            return Response.json(
-                { error: 'Cannot predict a match that has already finished' },
-                { status: 400 }
-            );
+        if (isMock) {
+            match = { finished: 'FALSE' };
+            finalHomeName = 'Mock Home Team';
+            finalAwayName = 'Mock Away Team';
+        } else {
+            // Fetch match from WorldCup API
+            match = await getMatchById(String(matchId));
+            if (!match) {
+                return Response.json({ error: 'Match not found' }, { status: 404 });
+            }
+            if (match.finished === 'TRUE') {
+                return Response.json({ error: 'Cannot predict a match that has already finished' }, { status: 400 });
+            }
+            const teamMap = await getTeamMap();
+            const homeE = teamMap.get(match.home_team_id);
+            const awayE = teamMap.get(match.away_team_id);
+            finalHomeName = homeE?.name_en || match.home_team_name_en || 'TBD';
+            finalAwayName = awayE?.name_en || match.away_team_name_en || 'TBD';
+            finalMatchDate = match.local_date;
         }
 
         const supabase = getServiceSupabase();
@@ -96,11 +109,6 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Get team names for display
-        const teamMap = await getTeamMap();
-        const homeTeam = teamMap.get(match.home_team_id);
-        const awayTeam = teamMap.get(match.away_team_id);
-
         // Save prediction
         const { data: prediction, error } = await supabase
             .from('predictions')
@@ -109,11 +117,12 @@ export async function POST(request: NextRequest) {
                 match_id: String(matchId),
                 predicted_home_score: predictedHomeScore,
                 predicted_away_score: predictedAwayScore,
-                home_team_name: homeTeam?.name_en || match.home_team_name_en || 'TBD',
-                away_team_name: awayTeam?.name_en || match.away_team_name_en || 'TBD',
-                match_date: match.local_date,
+                home_team_name: finalHomeName,
+                away_team_name: finalAwayName,
+                match_date: finalMatchDate,
                 competition_id: competitionId || 'wc2026',
                 competition_name: competitionName || 'FIFA World Cup 2026™',
+                sport_category: sportCategory || 'soccer',
             })
             .select()
             .single();

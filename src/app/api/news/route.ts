@@ -2,11 +2,26 @@ import { NextRequest } from 'next/server';
 
 export const revalidate = 3600; // Cache for 1 hour
 
-export async function GET() {
+export async function GET(request: NextRequest) {
     try {
+        const url = new URL(request.url);
+        const sport = url.searchParams.get('sport') || 'soccer';
+
+        const mapSportToBBC = (s: string) => {
+            if (s === 'soccer' || s === 'football') return 'football';
+            if (s === 'field-hockey') return 'hockey';
+            if (s === 'table-tennis') return 'table-tennis';
+            if (s === 'rugby') return 'rugby-union';
+            const supported = ['cricket', 'tennis', 'golf', 'basketball'];
+            if (supported.includes(s)) return s;
+            return null; // For generic fallback
+        };
+
+        const bbcCategory = mapSportToBBC(sport);
         const rssUrls = [
-            'https://api.rss2json.com/v1/api.json?rss_url=https://feeds.bbci.co.uk/sport/football/rss.xml',
-            'https://api.rss2json.com/v1/api.json?rss_url=https://feeds.bbci.co.uk/sport/rss.xml'
+            bbcCategory
+                ? `https://api.rss2json.com/v1/api.json?rss_url=https://feeds.bbci.co.uk/sport/${bbcCategory}/rss.xml`
+                : 'https://api.rss2json.com/v1/api.json?rss_url=https://feeds.bbci.co.uk/sport/rss.xml'
         ];
 
         const [footballRes, genericRes] = await Promise.all(
