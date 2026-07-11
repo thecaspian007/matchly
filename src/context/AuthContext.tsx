@@ -35,6 +35,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (savedToken && savedUser) {
             setToken(savedToken);
             setUser(JSON.parse(savedUser));
+
+            // Re-sync fresh payload (especially streaks!) silently in the background
+            fetch('/api/user/profile', {
+                headers: { Authorization: `Bearer ${savedToken}` }
+            })
+                .then(res => res.ok ? res.json() : null)
+                .then(data => {
+                    if (data && data.user) {
+                        setUser(prev => {
+                            const next = { ...prev, ...data.user };
+                            localStorage.setItem('wc_user', JSON.stringify(next));
+                            return next;
+                        });
+                    }
+                })
+                .catch(() => { }); // silent fail
         }
         setIsLoading(false);
     }, []);

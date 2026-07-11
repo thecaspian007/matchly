@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
         const supabase = getServiceSupabase();
         const { data, error } = await supabase
             .from('users')
-            .select('id, name, email, avatar_url, timezone')
+            .select('id, name, email, avatar_url, timezone, current_streak, last_prediction_date')
             .eq('id', user.userId)
             .single();
 
