@@ -76,11 +76,11 @@ export default function Navbar() {
                     </>
                 )}
 
-                {/* Facts (Placeholder for now) */}
-                <span className="nav-item" style={{ cursor: 'pointer', opacity: 0.9, display: 'flex', alignItems: 'center', gap: '0.5rem' }} onClick={() => alert('Facts coming soon!')}>
+                {/* Facts */}
+                <Link href={`/facts?sport=${activeSport}`} className={`nav-item ${pathname.includes('/facts') ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <img src="/assets/icons/facts.png" alt="Facts" style={{ height: '24px', width: '24px' }} />
                     <span className="link-gold font-mono text-[0.72rem] uppercase tracking-[0.22em] text-bone-200/80">Facts</span>
-                </span>
+                </Link>
 
                 {/* Leaderboard */}
                 <Link href="/leaderboard" className={`nav-item ${pathname === '/leaderboard' ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import EmptyState from '@/components/EmptyState';
 
 interface Team {
     id: string;
@@ -182,6 +183,15 @@ export default function FixturesPage() {
         );
     }
 
+    const NO_DATA_SPORTS = ['field-hockey', 'table-tennis', 'volleyball'];
+    if (NO_DATA_SPORTS.includes(sport)) {
+        return (
+            <div className="page-container" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center' }}>
+                <EmptyState type="Fixtures" sport={sport} />
+            </div>
+        );
+    }
+
     const sportIcon = sport === 'soccer' ? '⚽' : sport === 'cricket' ? '🏏' : sport === 'basketball' ? '🏀' : '🏆';
 
     return (
@@ -341,11 +351,7 @@ export default function FixturesPage() {
             ))}
 
             {filteredMatches.length === 0 && !loading && (
-                <div className="empty-state">
-                    <div className="empty-state-icon">⚽</div>
-                    <div className="empty-state-text">No matches found</div>
-                    <div className="empty-state-sub">Try a different filter</div>
-                </div>
+                <EmptyState type="Fixtures" sport={sport} customMessage={`No fixtures found for ${sportDisplay} at this time.`} />
             )}
         </div>
     );

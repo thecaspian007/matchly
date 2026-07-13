@@ -1767,3 +1767,93 @@ select {
     font-size: 0.9rem;
     opacity: 0.8;
 }
+
+/* ===== Empty State Component ===== */
+.empty-state-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 3rem 1.5rem;
+    width: 100%;
+    min-height: 50vh;
+}
+
+.empty-state-card {
+    background: var(--gradient-card);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border-accent);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    max-width: 650px;
+    width: 100%;
+    box-shadow: var(--shadow-lg);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+    animation: floatIn 0.6s ease-out forwards;
+}
+
+.empty-state-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 45px rgba(212, 162, 74, 0.2);
+    border-color: var(--gold);
+}
+
+.empty-state-image-wrapper {
+    position: relative;
+    height: 280px;
+    overflow: hidden;
+}
+
+.empty-state-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.8s ease;
+}
+
+.empty-state-card:hover .empty-state-image {
+    transform: scale(1.08);
+    /* slight smooth zoom in on card hover */
+}
+
+.empty-state-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, var(--bg-card) 0%, transparent 100%);
+    z-index: 1;
+}
+
+.empty-state-content {
+    position: relative;
+    z-index: 2;
+    padding: 2rem 3rem 3rem;
+    text-align: center;
+    margin-top: -6rem;
+    /* pull up into the gradient */
+}
+
+.empty-state-title {
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 800;
+    color: var(--gold);
+    margin-bottom: 1rem;
+    text-shadow: 0 2px 10px rgba(212, 162, 74, 0.3);
+}
+
+.empty-state-message {
+    font-size: 0.85rem;
+    line-height: 1.8;
+    color: var(--text-secondary);
+}
+
+@keyframes floatIn {
+    0% {
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
