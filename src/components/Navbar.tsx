@@ -69,23 +69,23 @@ export default function Navbar() {
                 {/* Conditional Links */}
                 {!isHome && (
                     <>
-                        <Link href={`/fixtures?sport=${activeSport}`} className={`nav-item ${pathname.includes('/fixtures') ? 'active' : ''}`}>
-                            ⚽ Fixtures
-                        </Link>
-                        <Link href={`/news?sport=${activeSport}`} className={`nav-item ${pathname.includes('/news') ? 'active' : ''}`}>
-                            📰 News
+                        <Link href={`/news?sport=${activeSport}`} className={`nav-item ${pathname.includes('/news') ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <img src="/assets/icons/news.png" alt="News" style={{ height: '24px', width: '24px' }} />
+                            <span>News</span>
                         </Link>
                     </>
                 )}
 
                 {/* Facts (Placeholder for now) */}
-                <span className="nav-item" style={{ cursor: 'pointer', opacity: 0.9 }} onClick={() => alert('Facts coming soon!')}>
-                    ⚡ Facts
+                <span className="nav-item" style={{ cursor: 'pointer', opacity: 0.9, display: 'flex', alignItems: 'center', gap: '0.5rem' }} onClick={() => alert('Facts coming soon!')}>
+                    <img src="/assets/icons/facts.png" alt="Facts" style={{ height: '24px', width: '24px' }} />
+                    <span>Facts</span>
                 </span>
 
                 {/* Leaderboard */}
-                <Link href="/leaderboard" className={`nav-item ${pathname === '/leaderboard' ? 'active' : ''}`}>
-                    🏆 Leaderboard
+                <Link href="/leaderboard" className={`nav-item ${pathname === '/leaderboard' ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <img src="/assets/icons/leaderboard.png" alt="Leaderboard" style={{ height: '24px', width: '24px' }} />
+                    <span>Leaderboard</span>
                 </Link>
 
                 {/* Profile Trigger */}

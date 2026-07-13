@@ -18,6 +18,7 @@ function getSportSearchQuery(sport: string): string {
         'baseball': '"baseball" OR "MLB"',
         'golf': '"golf" OR "pga tour"',
         'rugby': '"rugby" OR "six nations"',
+        'formula-1': '"formula 1" OR "f1" OR "verstappen" OR "hamilton" OR "grand prix"',
     };
     return queryMap[sport] || sport;
 }

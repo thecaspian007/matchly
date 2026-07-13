@@ -27,6 +27,7 @@ export default function LandingPage() {
     const SPORTS = [
         { id: 'soccer', name: 'Football (Soccer)', image: '/assets/sports/soccer.png' },
         { id: 'cricket', name: 'Cricket', image: '/assets/sports/cricket.png' },
+        { id: 'formula-1', name: 'Formula 1', image: '/assets/sports/formula-1.png' },
         { id: 'basketball', name: 'Basketball', image: '/assets/sports/basketball.png' },
         { id: 'field-hockey', name: 'Field Hockey', image: '/assets/sports/field-hockey.png' },
         { id: 'tennis', name: 'Tennis', image: '/assets/sports/tennis.png' },
@@ -49,7 +50,7 @@ export default function LandingPage() {
         return (
             <div className="page-container" style={{ maxWidth: '1200px' }}>
                 <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-                    <h1 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '0.5rem' }}>🎯 Pick the sport you like</h1>
+                    <h1 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '0.5rem', background: 'var(--gradient-gold)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>🎯 Pick the sport you like</h1>
                     <p style={{ color: 'var(--text-secondary)' }}>Select a category to start predicting and climb the global leaderboards</p>
                 </div>
 

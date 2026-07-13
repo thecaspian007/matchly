@@ -20,9 +20,11 @@ export default function NewsPage() {
     const searchParams = useSearchParams();
     const sport = searchParams.get('sport') || 'soccer';
     const sportDisplay = sport.charAt(0).toUpperCase() + sport.slice(1).replace('-', ' ');
+    const error = searchParams.get('error') || '';
+    const sportIcon = sport === 'soccer' ? '⚽' : sport === 'cricket' ? '🏏' : sport === 'basketball' ? '🏀' : '🏆';
     const [news, setNews] = useState<NewsItem[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const [errState, setError] = useState(error);
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -76,13 +78,13 @@ export default function NewsPage() {
         <div className="page-container" style={{ maxWidth: '100%' }}>
             {/* Header */}
             <div className="page-header">
-                <h1>📰 {sportDisplay} News</h1>
+                <h1 style={{ background: 'var(--gradient-gold)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', width: 'fit-content' }}>{sportIcon} {sportDisplay} News</h1>
                 <p>Latest headlines and stories from around the world</p>
             </div>
 
-            {error && <div className="alert alert-error">{error}</div>}
+            {errState && <div className="alert alert-error">{errState}</div>}
 
-            {news.length === 0 && !error ? (
+            {news.length === 0 && !errState ? (
                 <div className="empty-state">
                     <div className="empty-state-icon">📰</div>
                     <div className="empty-state-text">No news found</div>
@@ -103,7 +105,11 @@ export default function NewsPage() {
                                 key={index}
                                 className="dev-news-card"
                                 onClick={() => window.open(item.link, '_blank')}
+                                style={{ position: 'relative' }}
                             >
+                                <div style={{ position: 'absolute', top: '10px', right: '10px', background: 'var(--gradient-gold)', color: 'black', padding: '2px 8px', borderRadius: '12px', fontSize: '0.7rem', fontWeight: 600, zIndex: 10, boxShadow: 'var(--shadow-gold)' }}>
+                                    {sportDisplay}
+                                </div>
                                 <div className="dev-card-inner">
                                     <div className="dev-card-header">
                                         <div className="dev-source-badge">

@@ -115,6 +115,7 @@ export async function POST(request: NextRequest) {
             match_id: String(matchId),
             predicted_home_score: predictedHomeScore,
             predicted_away_score: predictedAwayScore,
+            predicted_winner: body.predictedWinner || null,
             home_team_name: finalHomeName,
             away_team_name: finalAwayName,
             match_date: finalMatchDate,
@@ -128,8 +129,10 @@ export async function POST(request: NextRequest) {
             .select()
             .single();
 
-        // If sport_category column doesn't exist yet, retry without it
-        if (result.error && result.error.code === 'PGRST204') {
+        // If sport_category or predicted_winner column doesn't exist yet, retry without it
+        if (result.error && (result.error.code === 'PGRST204' || result.error.code === '42703')) {
+            console.log('Fall back prediction insert due to missing columns:', result.error.message);
+            delete (basePayload as any).predicted_winner;
             result = await supabase
                 .from('predictions')
                 .insert(basePayload)

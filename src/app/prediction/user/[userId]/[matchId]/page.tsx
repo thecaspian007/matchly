@@ -43,6 +43,10 @@ export default function PredictPage() {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
 
+    // F1 specific
+    const [predictedWinner, setPredictedWinner] = useState('');
+    const [drivers, setDrivers] = useState<any[]>([]);
+
     const fetchMatch = useCallback(async () => {
         try {
             const res = await fetch(`/api/matches?sport=${sport}`);
@@ -54,6 +58,12 @@ export default function PredictPage() {
             );
             if (!found) throw new Error('Match not found');
             setMatch(found);
+
+            if (sport === 'formula-1') {
+                const driverRes = await fetch('https://api.jolpi.ca/ergast/f1/2026/drivers.json');
+                const driverData = await driverRes.json();
+                setDrivers(driverData.MRData?.DriverTable?.Drivers || []);
+            }
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to load match');
         } finally {
@@ -85,6 +95,7 @@ export default function PredictPage() {
                     matchId: matchId,
                     predictedHomeScore: homeScore,
                     predictedAwayScore: awayScore,
+                    predictedWinner: sport === 'formula-1' ? predictedWinner : null,
                     competitionId: match.competition.id,
                     competitionName: match.competition.name,
                     sportCategory: sport,
@@ -163,91 +174,95 @@ export default function PredictPage() {
                 {success && <div className="alert alert-success">{success}</div>}
 
                 <div className="predict-teams">
-                    {/* Home Team */}
-                    <div className="predict-team">
-                        {match.homeTeam.flagUrl && (
-                            <img
-                                src={match.homeTeam.flagUrl}
-                                alt={match.homeTeam.name}
-                                className="predict-flag"
-                            />
-                        )}
-                        <span className="predict-team-name">{match.homeTeam.name}</span>
-                        <div className="predict-score-input">
-                            <button
-                                className="score-btn"
-                                onClick={() => adjustScore('home', -1)}
-                                disabled={homeScore <= 0 || submitting}
-                                aria-label="Decrease home score"
+                    {sport === 'formula-1' ? (
+                        <div style={{ padding: '2rem', textAlign: 'center', width: '100%' }}>
+                            <h3 style={{ marginBottom: '1rem' }}>Select the Winner:</h3>
+                            <select
+                                className="form-input"
+                                value={predictedWinner}
+                                onChange={(e) => setPredictedWinner(e.target.value)}
+                                style={{ width: '100%', maxWidth: '300px', margin: '0 auto', display: 'block', padding: '1rem' }}
                             >
-                                −
-                            </button>
-                            <input
-                                type="number"
-                                className="score-value"
-                                value={homeScore}
-                                onChange={(e) => {
-                                    const v = parseInt(e.target.value);
-                                    if (!isNaN(v) && v >= 0 && v <= 20) setHomeScore(v);
-                                }}
-                                min={0}
-                                max={20}
-                                disabled={submitting}
-                            />
-                            <button
-                                className="score-btn"
-                                onClick={() => adjustScore('home', 1)}
-                                disabled={homeScore >= 20 || submitting}
-                                aria-label="Increase home score"
-                            >
-                                +
-                            </button>
+                                <option value="" disabled>Choose a driver...</option>
+                                {drivers.map(d => (
+                                    <option key={d.driverId} value={d.driverId}>{d.givenName} {d.familyName}</option>
+                                ))}
+                            </select>
                         </div>
-                    </div>
+                    ) : (
+                        <>
+                            {/* Home Team */}
+                            <div className="predict-team">
+                                {match.homeTeam.flagUrl && (
+                                    <img src={match.homeTeam.flagUrl} alt={match.homeTeam.name} className="predict-flag" />
+                                )}
+                                <span className="predict-team-name">{match.homeTeam.name}</span>
+                                <div className="predict-score-input">
+                                    <button
+                                        className="score-btn"
+                                        onClick={() => adjustScore('home', -1)}
+                                        disabled={homeScore <= 0 || submitting}
+                                        aria-label="Decrease home score"
+                                    >−</button>
+                                    <input
+                                        type="number"
+                                        className="score-input"
+                                        value={homeScore}
+                                        readOnly
+                                        disabled={submitting}
+                                    />
+                                    <button
+                                        className="score-btn"
+                                        onClick={() => adjustScore('home', 1)}
+                                        disabled={homeScore >= 20 || submitting}
+                                        aria-label="Increase home score"
+                                    >+</button>
+                                </div>
+                            </div>
 
-                    <span className="predict-vs">VS</span>
+                            <div className="predict-divider">vs</div>
 
-                    {/* Away Team */}
-                    <div className="predict-team">
-                        {match.awayTeam.flagUrl && (
-                            <img
-                                src={match.awayTeam.flagUrl}
-                                alt={match.awayTeam.name}
-                                className="predict-flag"
-                            />
-                        )}
-                        <span className="predict-team-name">{match.awayTeam.name}</span>
-                        <div className="predict-score-input">
-                            <button
-                                className="score-btn"
-                                onClick={() => adjustScore('away', -1)}
-                                disabled={awayScore <= 0 || submitting}
-                                aria-label="Decrease away score"
-                            >
-                                −
-                            </button>
-                            <input
-                                type="number"
-                                className="score-value"
-                                value={awayScore}
-                                onChange={(e) => {
-                                    const v = parseInt(e.target.value);
-                                    if (!isNaN(v) && v >= 0 && v <= 20) setAwayScore(v);
-                                }}
-                                min={0}
-                                max={20}
-                                disabled={submitting}
-                            />
-                            <button
-                                className="score-btn"
-                                onClick={() => adjustScore('away', 1)}
-                                disabled={awayScore >= 20 || submitting}
-                                aria-label="Increase away score"
-                            >
-                                +
-                            </button>
-                        </div>
-                    </div>
+                            {/* Away Team */}
+                            <div className="predict-team">
+                                {match.awayTeam.flagUrl && (
+                                    <img src={match.awayTeam.flagUrl} alt={match.awayTeam.name} className="predict-flag" />
+                                )}
+                                <span className="predict-team-name">{match.awayTeam.name}</span>
+                                <div className="predict-score-input">
+                                    <button
+                                        className="score-btn"
+                                        onClick={() => adjustScore('away', -1)}
+                                        disabled={awayScore <= 0 || submitting}
+                                        aria-label="Decrease away score"
+                                    >−</button>
+                                    <input
+                                        type="number"
+                                        className="score-input"
+                                        value={awayScore}
+                                        readOnly
+                                        disabled={submitting}
+                                    />
+                                    <button
+                                        className="score-btn"
+                                        onClick={() => adjustScore('away', 1)}
+                                        disabled={awayScore >= 20 || submitting}
+                                        aria-label="Increase away score"
+                                    >+</button>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </div>
+
+                <div className="predict-actions">
+                    <button
+                        className="btn btn-primary"
+                        style={{ width: '100%', maxWidth: '300px', fontSize: '1.2rem', padding: '1rem' }}
+                        onClick={handleSubmit}
+                        disabled={submitting || (sport === 'formula-1' && !predictedWinner)}
+                    >
+                        {submitting ? 'Submitting...' : 'Confirm Prediction'}
+                    </button>
                 </div>
 
                 {/* Scoring info */}

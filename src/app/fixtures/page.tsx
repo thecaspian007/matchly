@@ -51,29 +51,15 @@ const STAGE_LABELS: Record<string, string> = {
  */
 function formatToLocalTime(dateUtcStr: string): string {
     const matchDate = new Date(dateUtcStr);
-
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const matchLocal = new Date(matchDate.toLocaleString());
-    const matchDay = new Date(matchLocal.getFullYear(), matchLocal.getMonth(), matchLocal.getDate());
-
-    const diffDays = Math.round((matchDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-
+    const day = matchDate.getDate();
+    const month = matchDate.toLocaleString(undefined, { month: 'short' });
     const timeStr = matchDate.toLocaleTimeString(undefined, {
         hour: 'numeric',
         minute: '2-digit',
         hour12: true,
-    });
+    }).toLowerCase();
 
-    if (diffDays === 0) return `Today, ${timeStr}`;
-    if (diffDays === 1) return `Tomorrow, ${timeStr}`;
-    if (diffDays === -1) return `Yesterday, ${timeStr}`;
-
-    const dateLabel = matchDate.toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-    });
-    return `${dateLabel}, ${timeStr}`;
+    return `${day} ${month}, ${timeStr}`;
 }
 
 export default function FixturesPage() {
@@ -87,6 +73,8 @@ export default function FixturesPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [activeStage, setActiveStage] = useState('all');
+    const [leagues, setLeagues] = useState<string[]>([]);
+    const [activeLeague, setActiveLeague] = useState('all');
 
     const fetchData = useCallback(async () => {
         try {
@@ -103,6 +91,7 @@ export default function FixturesPage() {
             const matchesData = await matchesRes.json();
             if (!matchesRes.ok) throw new Error(matchesData.error);
             setMatches(matchesData.matches || []);
+            if (matchesData.leagues) setLeagues(matchesData.leagues.sort());
 
             if (predictionsRes) {
                 const predictionsData = await predictionsRes.json();
@@ -127,10 +116,14 @@ export default function FixturesPage() {
 
     const predictedMatchIds = new Set(predictions.map((p) => p.match_id));
 
-    const filteredMatches =
+    let filteredMatches =
         activeStage === 'all'
             ? matches
             : matches.filter((m) => m.type === activeStage);
+
+    if (sport === 'cricket' && activeLeague !== 'all') {
+        filteredMatches = filteredMatches.filter(m => m.group === activeLeague);
+    }
 
     // Group matches by group letter or stage
     const groupedMatches = filteredMatches.reduce<Record<string, Match[]>>(
@@ -144,10 +137,20 @@ export default function FixturesPage() {
     );
 
     const getMatchStatus = (match: Match) => {
-        if (match.finished) return { label: 'Finished', className: 'finished' };
-        // Check if the match has started by comparing UTC time to now
-        const hasStarted = new Date(match.dateUTC).getTime() <= Date.now();
-        if (hasStarted) return { label: 'Live', className: 'live' };
+        const currentTime = Date.now();
+        const matchStartTime = new Date(match.dateUTC).getTime();
+
+        let durationMs = 2 * 60 * 60 * 1000;
+        if (sport === 'cricket') durationMs = 4 * 60 * 60 * 1000;
+        if (sport === 'basketball') durationMs = 2.5 * 60 * 60 * 1000;
+        const matchEndTime = matchStartTime + durationMs;
+
+        if (match.finished || currentTime > matchEndTime) {
+            return { label: 'Finished', className: 'finished' };
+        }
+        if (currentTime >= matchStartTime && currentTime <= matchEndTime) {
+            return { label: 'Live', className: 'live' };
+        }
         return { label: 'Upcoming', className: 'upcoming' };
     };
 
@@ -159,12 +162,10 @@ export default function FixturesPage() {
      * 4. User hasn't already predicted this match
      */
     const canPredict = (match: Match) => {
-        if (match.finished) return false;
+        const currentTime = Date.now();
+        const matchStartTime = new Date(match.dateUTC).getTime();
 
-        // Cannot predict if match has already started according to UTC
-        const hasStarted = new Date(match.dateUTC).getTime() <= Date.now();
-        if (hasStarted) return false;
-
+        if (match.finished || currentTime >= matchStartTime) return false;
         if (match.homeTeam.id === '0' || match.awayTeam.id === '0') return false;
         if (predictedMatchIds.has(match.id)) return false;
         return true;
@@ -181,26 +182,46 @@ export default function FixturesPage() {
         );
     }
 
+    const sportIcon = sport === 'soccer' ? '⚽' : sport === 'cricket' ? '🏏' : sport === 'basketball' ? '🏀' : '🏆';
+
     return (
         <div className="page-container">
             <div className="page-header">
-                <h1 style={{ textTransform: 'capitalize' }}>⚽ {sportDisplay} Fixtures</h1>
+                <h1 style={{ textTransform: 'capitalize' }}>{sportIcon} {sportDisplay} Fixtures</h1>
                 <p>Select a match to predict the score. You can predict once per match before it starts.</p>
             </div>
 
             {error && <div className="alert alert-error">{error}</div>}
 
             {/* Stage filter tabs */}
-            <div className="stage-tabs">
-                {stages.map((stage) => (
-                    <button
-                        key={stage}
-                        className={`stage-tab ${activeStage === stage ? 'active' : ''}`}
-                        onClick={() => setActiveStage(stage)}
-                    >
-                        {STAGE_LABELS[stage] || stage}
-                    </button>
-                ))}
+            <div className="stage-tabs" style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '2rem' }}>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    {stages.map((stage) => (
+                        <button
+                            key={stage}
+                            className={`stage-tab ${activeStage === stage ? 'active' : ''}`}
+                            onClick={() => setActiveStage(stage)}
+                        >
+                            {STAGE_LABELS[stage] || stage}
+                        </button>
+                    ))}
+                </div>
+
+                {sport === 'cricket' && leagues.length > 0 && (
+                    <div style={{ marginLeft: 'auto' }}>
+                        <select
+                            value={activeLeague}
+                            onChange={(e) => setActiveLeague(e.target.value)}
+                            className="form-input"
+                            style={{ minWidth: '220px', padding: '0.5rem 1rem' }}
+                        >
+                            <option value="all">Global (All Leagues)</option>
+                            {leagues.map(league => (
+                                <option key={league} value={league}>{league}</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
             </div>
 
             {/* Grouped matches */}
@@ -231,44 +252,57 @@ export default function FixturesPage() {
                                         <span className="match-local-time">{localTime}</span>
                                     </div>
 
-                                    {/* Teams with flags */}
-                                    <div className="match-teams">
-                                        <div className="match-team">
-                                            {match.homeTeam.flagUrl ? (
-                                                <img
-                                                    src={match.homeTeam.flagUrl}
-                                                    alt={match.homeTeam.name}
-                                                    className="match-flag"
-                                                    loading="lazy"
-                                                />
-                                            ) : (
-                                                <div className="match-flag-placeholder">🏳️</div>
-                                            )}
-                                            <span className="match-team-name">{match.homeTeam.name}</span>
+                                    {sport === 'formula-1' ? (
+                                        <div className="match-teams" style={{ flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                                            <img
+                                                src="/assets/sports/formula-1.png"
+                                                alt="F1"
+                                                style={{ height: '50px', objectFit: 'contain' }}
+                                                loading="lazy"
+                                            />
+                                            <span className="match-team-name" style={{ fontSize: '1.2rem', textAlign: 'center' }}>{match.homeTeam.name}</span>
+                                            <span style={{ opacity: 0.7, fontSize: '0.9rem' }}>Circuit: {match.awayTeam.name}</span>
+                                            {match.finished && <div className="match-score-display" style={{ marginTop: '0.5rem' }}>Race Concluded</div>}
                                         </div>
-
-                                        {match.finished ? (
-                                            <div className="match-score-display">
-                                                {match.homeScore} - {match.awayScore}
+                                    ) : (
+                                        <div className="match-teams">
+                                            <div className="match-team">
+                                                {match.homeTeam.flagUrl ? (
+                                                    <img
+                                                        src={match.homeTeam.flagUrl}
+                                                        alt={match.homeTeam.name}
+                                                        className="match-flag"
+                                                        loading="lazy"
+                                                    />
+                                                ) : (
+                                                    <div className="match-flag-placeholder">🏳️</div>
+                                                )}
+                                                <span className="match-team-name">{match.homeTeam.name}</span>
                                             </div>
-                                        ) : (
-                                            <span className="match-vs">vs</span>
-                                        )}
 
-                                        <div className="match-team">
-                                            {match.awayTeam.flagUrl ? (
-                                                <img
-                                                    src={match.awayTeam.flagUrl}
-                                                    alt={match.awayTeam.name}
-                                                    className="match-flag"
-                                                    loading="lazy"
-                                                />
+                                            {match.finished ? (
+                                                <div className="match-score-display">
+                                                    {match.homeScore} - {match.awayScore}
+                                                </div>
                                             ) : (
-                                                <div className="match-flag-placeholder">🏳️</div>
+                                                <span className="match-vs">vs</span>
                                             )}
-                                            <span className="match-team-name">{match.awayTeam.name}</span>
+
+                                            <div className="match-team">
+                                                {match.awayTeam.flagUrl ? (
+                                                    <img
+                                                        src={match.awayTeam.flagUrl}
+                                                        alt={match.awayTeam.name}
+                                                        className="match-flag"
+                                                        loading="lazy"
+                                                    />
+                                                ) : (
+                                                    <div className="match-flag-placeholder">🏳️</div>
+                                                )}
+                                                <span className="match-team-name">{match.awayTeam.name}</span>
+                                            </div>
                                         </div>
-                                    </div>
+                                    )}
 
                                     {/* Stage label centered */}
                                     <div className="match-stage-label">{stageLabel}</div>
