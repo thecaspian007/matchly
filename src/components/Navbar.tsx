@@ -54,9 +54,9 @@ export default function Navbar() {
     // Order: Streak, (Fixtures, News), Facts, Leaderboard, Avatar
     return (
         <nav className="navbar">
-            <Link href="/" className="navbar-logo" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Link href="/" className="navbar-logo group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <img src="/assets/icons/matchly.png" alt="" style={{ height: '32px', width: 'auto', objectFit: 'contain' }} />
-                <span>Matchly</span>
+                <span className="font-mono font-semibold tracking-[0.22em] text-bone-100 text-[0.95rem] transition-colors duration-300 group-hover:text-primary">MATCHLY</span>
             </Link>
 
             <div className="navbar-right" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginLeft: 'auto' }} ref={dropdownRef}>
@@ -71,7 +71,7 @@ export default function Navbar() {
                     <>
                         <Link href={`/news?sport=${activeSport}`} className={`nav-item ${pathname.includes('/news') ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <img src="/assets/icons/news.png" alt="News" style={{ height: '24px', width: '24px' }} />
-                            <span>News</span>
+                            <span className="link-gold font-mono text-[0.72rem] uppercase tracking-[0.22em] text-bone-200/80">News</span>
                         </Link>
                     </>
                 )}
@@ -79,13 +79,13 @@ export default function Navbar() {
                 {/* Facts (Placeholder for now) */}
                 <span className="nav-item" style={{ cursor: 'pointer', opacity: 0.9, display: 'flex', alignItems: 'center', gap: '0.5rem' }} onClick={() => alert('Facts coming soon!')}>
                     <img src="/assets/icons/facts.png" alt="Facts" style={{ height: '24px', width: '24px' }} />
-                    <span>Facts</span>
+                    <span className="link-gold font-mono text-[0.72rem] uppercase tracking-[0.22em] text-bone-200/80">Facts</span>
                 </span>
 
                 {/* Leaderboard */}
                 <Link href="/leaderboard" className={`nav-item ${pathname === '/leaderboard' ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <img src="/assets/icons/leaderboard.png" alt="Leaderboard" style={{ height: '24px', width: '24px' }} />
-                    <span>Leaderboard</span>
+                    <span className="link-gold font-mono text-[0.72rem] uppercase tracking-[0.22em] text-bone-200/80">Leaderboard</span>
                 </Link>
 
                 {/* Profile Trigger */}
