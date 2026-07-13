@@ -206,7 +206,7 @@ export default function PredictPage() {
                                     >−</button>
                                     <input
                                         type="number"
-                                        className="score-input"
+                                        className="score-value"
                                         value={homeScore}
                                         readOnly
                                         disabled={submitting}
@@ -220,7 +220,7 @@ export default function PredictPage() {
                                 </div>
                             </div>
 
-                            <div className="predict-divider">vs</div>
+                            <div className="predict-vs">vs</div>
 
                             {/* Away Team */}
                             <div className="predict-team">
@@ -237,7 +237,7 @@ export default function PredictPage() {
                                     >−</button>
                                     <input
                                         type="number"
-                                        className="score-input"
+                                        className="score-value"
                                         value={awayScore}
                                         readOnly
                                         disabled={submitting}
@@ -254,16 +254,7 @@ export default function PredictPage() {
                     )}
                 </div>
 
-                <div className="predict-actions">
-                    <button
-                        className="btn btn-primary"
-                        style={{ width: '100%', maxWidth: '300px', fontSize: '1.2rem', padding: '1rem' }}
-                        onClick={handleSubmit}
-                        disabled={submitting || (sport === 'formula-1' && !predictedWinner)}
-                    >
-                        {submitting ? 'Submitting...' : 'Confirm Prediction'}
-                    </button>
-                </div>
+
 
                 {/* Scoring info */}
                 <div style={{
@@ -281,7 +272,7 @@ export default function PredictPage() {
                 <button
                     className="btn btn-primary btn-lg"
                     onClick={handleSubmit}
-                    disabled={submitting || !!success}
+                    disabled={submitting || !!success || (sport === 'formula-1' && !predictedWinner)}
                     style={{ width: '100%' }}
                 >
                     {submitting ? 'Submitting...' : success ? '✓ Submitted!' : '🚀 Submit Prediction'}
